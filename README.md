@@ -21,8 +21,6 @@ port by default 53
 
 By default, utilities must use 53 ports
 
-To save time, use a sniffer-captured package as a query/response template. Wireshark has Export as C Arrays for this purpose.
-
 To test a DNS server, use host, dig, or nslookup consoles, explicitly telling them to access the server on the same computer. Use any existing DNS server, such as Yandex DNS (77.88.8.8), to verify your DNS client.
 
 [RFC DNS](https://tools.ietf.org/html/rfc1035) In addition, there are many simplified descriptions of the DNS protocol.
