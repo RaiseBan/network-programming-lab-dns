@@ -40,6 +40,7 @@ std::string dns_name_to_string(unsigned char* reader, unsigned char* buffer) {
           }
         }
       }
+      name += ".";
       return name;
     } else {
       if (!first) name += ".";
@@ -54,29 +55,12 @@ std::string dns_name_to_string(unsigned char* reader, unsigned char* buffer) {
     }
   }
 
+  name += ".";
   return name;
 }
 
 int calculate_domain_length(const std::string& domain) {
-  if (domain == ".") return 1;
-
-  int length = 0;
-  int label_len = 0;
-
-  for (char c : domain) {
-    if (c == '.') {
-      length += label_len + 1;
-      label_len = 0;
-    } else {
-      label_len++;
-    }
-  }
-
-  if (label_len > 0) {
-    length += label_len + 1;
-  }
-
-  return length;
+  return domain.length();
 }
 
 void build_dns_response(unsigned char* buffer, int query_len,
