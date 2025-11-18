@@ -115,7 +115,7 @@ void build_dns_response(unsigned char* buffer, int query_len,
   memcpy(answer_ptr, &data_len, 2);
   answer_ptr += 2;
 
-  int domain_len = domain.length();
+  int domain_len = calculate_domain_length(domain);
   answer_ptr[0] = 0;
   answer_ptr[1] = 0;
   answer_ptr[2] = 0;
