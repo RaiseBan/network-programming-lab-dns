@@ -15,6 +15,10 @@ std::string dns_name_to_string(unsigned char* reader, unsigned char* buffer) {
   unsigned char* ptr = reader;
   bool first = true;
 
+  if (*ptr == 0) {
+    return ".";
+  }
+
   while (*ptr != 0) {
     if (*ptr >= 192) {
       unsigned int offset = (*ptr) * 256 + *(ptr + 1) - 49152;
@@ -54,16 +58,31 @@ std::string dns_name_to_string(unsigned char* reader, unsigned char* buffer) {
 }
 
 int calculate_domain_length(const std::string& domain) {
+  if (domain == ".") return 1;
+
   int length = 0;
+  int label_len = 0;
+
   for (char c : domain) {
-    if (c != '.') length++;
+    if (c == '.') {
+      length += label_len + 1;
+      label_len = 0;
+    } else {
+      label_len++;
+    }
   }
+
+  if (label_len > 0) {
+    length += label_len + 1;
+  }
+
   return length;
 }
 
 void build_dns_response(unsigned char* buffer, int query_len,
                         const std::string& domain, unsigned char* response,
                         int* response_len) {
+  struct DNS_HEADER* query_header = (struct DNS_HEADER*)buffer;
   struct DNS_HEADER* response_header = (struct DNS_HEADER*)response;
 
   memcpy(response, buffer, sizeof(struct DNS_HEADER));
@@ -76,7 +95,18 @@ void build_dns_response(unsigned char* buffer, int query_len,
   response_header->auth_count = 0;
   response_header->add_count = 0;
 
-  int question_size = query_len - sizeof(struct DNS_HEADER);
+  unsigned char* qname_ptr = buffer + sizeof(struct DNS_HEADER);
+  int qname_len = 0;
+  while (qname_ptr[qname_len] != 0) {
+    if (qname_ptr[qname_len] >= 192) {
+      qname_len += 2;
+      break;
+    }
+    qname_len += qname_ptr[qname_len] + 1;
+  }
+  if (qname_ptr[qname_len] == 0) qname_len++;
+
+  int question_size = qname_len + sizeof(struct QUESTION);
   memcpy(response + sizeof(struct DNS_HEADER),
          buffer + sizeof(struct DNS_HEADER), question_size);
 
@@ -110,6 +140,8 @@ void build_dns_response(unsigned char* buffer, int query_len,
   answer_ptr += 4;
 
   *response_len = answer_ptr - response;
+  (void)query_len;
+  (void)query_header;
 }
 
 int main(int argc, char* argv[]) {
@@ -169,7 +201,7 @@ int main(int argc, char* argv[]) {
     unsigned char* qname = buffer + sizeof(struct DNS_HEADER);
     std::string domain = dns_name_to_string(qname, buffer);
 
-    printf("Query for: %s\n", domain.c_str());
+    printf("Query for: %s (len=%zu)\n", domain.c_str(), domain.length());
 
     int response_len = 0;
     build_dns_response(buffer, recv_len, domain, response, &response_len);
