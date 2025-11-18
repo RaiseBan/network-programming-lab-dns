@@ -96,8 +96,12 @@ void build_dns_response(unsigned char* buffer, int query_len,
   unsigned char* answer_ptr =
       response + sizeof(struct DNS_HEADER) + question_size;
 
-  *answer_ptr++ = 0xC0;
-  *answer_ptr++ = 0x0C;
+  unsigned char* qname_copy = qname_ptr;
+  while (*qname_copy != 0) {
+    if (*qname_copy >= 192) break;
+    *answer_ptr++ = *qname_copy++;
+  }
+  *answer_ptr++ = 0;
 
   unsigned short type = htons(T_A);
   memcpy(answer_ptr, &type, 2);
