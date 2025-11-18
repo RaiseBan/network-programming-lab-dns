@@ -65,13 +65,13 @@ int calculate_domain_length(const std::string& domain) {
 void build_dns_response(unsigned char* buffer, int query_len,
                         const std::string& domain, unsigned char* response,
                         int* response_len) {
-  struct DNS_HEADER* query_header = (struct DNS_HEADER*)buffer;
-  struct DNS_HEADER* response_header = (struct DNS_HEADER*)response;
+  memcpy(response, buffer, query_len);
 
-  memcpy(response, buffer, sizeof(struct DNS_HEADER));
+  struct DNS_HEADER* response_header = (struct DNS_HEADER*)response;
 
   response_header->qr = 1;
   response_header->aa = 1;
+  response_header->tc = 0;
   response_header->ra = 0;
   response_header->rcode = 0;
   response_header->ans_count = htons(1);
@@ -90,9 +90,6 @@ void build_dns_response(unsigned char* buffer, int query_len,
   if (qname_ptr[qname_len] == 0) qname_len++;
 
   int question_size = qname_len + sizeof(struct QUESTION);
-  memcpy(response + sizeof(struct DNS_HEADER),
-         buffer + sizeof(struct DNS_HEADER), question_size);
-
   unsigned char* answer_ptr =
       response + sizeof(struct DNS_HEADER) + question_size;
 
@@ -123,8 +120,6 @@ void build_dns_response(unsigned char* buffer, int query_len,
   answer_ptr += 4;
 
   *response_len = answer_ptr - response;
-  (void)query_len;
-  (void)query_header;
 }
 
 int main(int argc, char* argv[]) {
